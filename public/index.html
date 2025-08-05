@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Semaforo Crypto Esteso</title>
+<style>
+  body { font-family: sans-serif; text-align: center; background: #111; color: white; }
+  .light { font-size: 1.5em; margin: 10px; padding: 10px; border-radius: 10px; display: inline-block; min-width: 250px; }
+  .green { background: green; }
+  .red { background: red; }
+  .yellow { background: goldenrod; }
+  #summary { font-size: 2em; margin-top: 20px; padding: 15px; border-radius: 15px; }
+</style>
+</head>
+<body>
+<h1>🚦 Semaforo Crypto Esteso</h1>
+<div id="funding" class="light">Funding: ...</div>
+<div id="rsi" class="light">RSI: ...</div>
+<div id="liq" class="light">Liquidazioni: ...</div>
+<div id="oi" class="light">Open Interest: ...</div>
+<div id="feargreed" class="light">Fear & Greed: ...</div>
+
+<div id="summary">Consiglio: ...</div>
+
+<script>
+async function updateLights() {
+  let scoreBull = 0;
+  let scoreBear = 0;
+
+  try {
+    const funding = await fetch('/api/funding').then(r => r.json());
+    const rsi = await fetch('/api/rsi').then(r => r.json());
+    const liq = await fetch('/api/liquidations').then(r => r.json());
+    const oi = await fetch('/api/oi').then(r => r.json());
+    const fg = await fetch('/api/feargreed').then(r => r.json());
+
+    if (funding.fundingRate < -0.05) { setLight("funding", `Funding: ${funding.fundingRate.toFixed(3)}% 🟢`, "green"); scoreBull++; }
+    else if (funding.fundingRate > 0.05) { setLight("funding", `Funding: ${funding.fundingRate.toFixed(3)}% 🔴`, "red"); scoreBear++; }
+    else setLight("funding", `Funding: ${funding.fundingRate.toFixed(3)}% ⚠️`, "yellow");
+
+    if (rsi.rsi < 30) { setLight("rsi", `RSI: ${rsi.rsi.toFixed(1)} 🟢`, "green"); scoreBull++; }
+    else if (rsi.rsi > 70) { setLight("rsi", `RSI: ${rsi.rsi.toFixed(1)} 🔴`, "red"); scoreBear++; }
+    else setLight("rsi", `RSI: ${rsi.rsi.toFixed(1)} ⚠️`, "yellow");
+
+    if (liq.shortLiq > liq.longLiq) { setLight("liq", `Liquidazioni: Short massacrati 🟢`, "green"); scoreBull++; }
+    else if (liq.longLiq > liq.shortLiq) { setLight("liq", `Liquidazioni: Long massacrati 🔴`, "red"); scoreBear++; }
+    else setLight("liq", `Liquidazioni: Neutro ⚠️`, "yellow");
+
+    if (oi.openInterest > 500000000) { setLight("oi", `OI: ${oi.openInterest.toFixed(0)} 🟢`, "green"); scoreBull++; }
+    else if (oi.openInterest < 300000000) { setLight("oi", `OI: ${oi.openInterest.toFixed(0)} 🔴`, "red"); scoreBear++; }
+    else setLight("oi", `OI: ${oi.openInterest.toFixed(0)} ⚠️`, "yellow");
+
+    if (fg.value < 25) { setLight("feargreed", `F&G: ${fg.value} (${fg.classification}) 🟢`, "green"); scoreBull++; }
+    else if (fg.value > 75) { setLight("feargreed", `F&G: ${fg.value} (${fg.classification}) 🔴`, "red"); scoreBear++; }
+    else setLight("feargreed", `F&G: ${fg.value} (${fg.classification}) ⚠️`, "yellow");
+
+    if (scoreBull >= 3) setSummary("🟢 BUY", "green");
+    else if (scoreBear >= 3) setSummary("🔴 SELL", "red");
+    else setSummary("⚠️ WAIT", "yellow");
+
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function setLight(id, text, color) {
+  const el = document.getElementById(id);
+  el.innerHTML = text;
+  el.className = `light ${color}`;
+}
+
+function setSummary(text, color) {
+  const el = document.getElementById("summary");
+  el.innerHTML = `Consiglio: ${text}`;
+  el.className = color;
+}
+
+updateLights();
+setInterval(updateLights, 60000);
+</script>
+</body>
+</html>
